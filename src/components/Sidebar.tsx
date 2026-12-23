@@ -119,7 +119,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
     >
       {/* Header */}
       <div className="shrink-0 p-6 pb-4">
-        <p className="text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md bg-offwhite/50 px-2 py-1 backdrop-blur-md transition-colors duration-500 mb-3">
+        <p className="text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md bg-offwhite/50 px-2 py-1 backdrop-blur-md transition-colors duration-500 mb-3 font-display">
           espacio oteiza
         </p>
         <div className="flex items-center gap-3 mb-1">
