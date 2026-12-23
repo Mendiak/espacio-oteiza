@@ -2,10 +2,27 @@ import type { Artwork } from "./types";
 
 const EUSKAL_HERRIA_CITIES = [
   "Agiña",
+  "Alzuza",
+  "Arrasate",
+  "Ataun",
+  "Azkoitia",
+  "Biarritz",
   "Bilbao",
+  "Eibar",
+  "Elizondo",
+  "Galdakao",
+  "Irun",
+  "Itziar (Deba)",
+  "Leioa",
+  "Luzaide / Valcarlos",
+  "Orio",
+  "Ordizia",
   "Oñati",
   "Pamplona",
   "San Sebastian",
+  "Tolosa",
+  "Zarautz",
+  "Zumarraga",
 ];
 
 const LATIN_AMERICA_COUNTRIES = [

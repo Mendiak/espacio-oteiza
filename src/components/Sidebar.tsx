@@ -3,9 +3,11 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { MapPin, Calendar, Box, Maximize2, ChevronLeft, Crosshair, Copy } from "lucide-react";
+import Link from "next/link";
+import { MapPin, Calendar, Box, Maximize2, ChevronLeft, Crosshair, Copy, ArrowUpRight } from "lucide-react";
 import type { Artwork } from "@/lib/types";
 import { filterArtworks } from "@/lib/filterArtworks";
+import { getArtworkSlug } from "@/lib/artworks";
 
 interface SidebarProps {
   artworks: Artwork[];
@@ -41,6 +43,7 @@ const T = {
   archive: { es: "Archivo", en: "Archive", eu: "Artxiboa" },
   reference: { es: "Referencia", en: "Reference", eu: "Erreferentzia" },
   copied: { es: "¡Copiado!", en: "Copied!", eu: "Kopiatuta!" },
+  viewFullPage: { es: "Ver ficha completa", en: "View full record", eu: "Ikusi fitxa osoa" },
 };
 
 export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelection, onSelectArtwork, activeRegion, activeCategory, activeMaterial }: SidebarProps) {
@@ -211,6 +214,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
             <DetailView
               key="detail"
               artwork={activeArtwork}
+              lang={lang}
               t={t}
               getLocalized={getLocalized}
               title={title}
@@ -224,11 +228,13 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
 
 function DetailView({
   artwork,
+  lang,
   t,
   getLocalized,
   title,
 }: {
   artwork: Artwork;
+  lang: "es" | "en" | "eu";
   t: (key: string) => string;
   getLocalized: (artwork: Artwork, field: string) => string;
   title: (artwork: Artwork) => string;
@@ -389,6 +395,14 @@ function DetailView({
             </div>
           </div>
         </div>
+
+        <Link
+          href={`/${lang}/obras/${getArtworkSlug(artwork)}`}
+          className="flex items-center justify-between gap-3 px-4 py-3 border border-charcoal/15 hover:border-rust bg-charcoal/[0.02] hover:bg-rust/[0.04] text-[10px] uppercase tracking-[0.2em] font-bold text-charcoal hover:text-rust transition-all duration-300 group"
+        >
+          <span>{t("viewFullPage")}</span>
+          <ArrowUpRight size={14} className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
       </div>
     </motion.div>
   );

@@ -7,33 +7,64 @@ import Landing from "@/components/Landing";
 import Map from "@/components/Map";
 import Sidebar from "@/components/Sidebar";
 import Filters from "@/components/Filters";
-import AboutPanel from "@/components/AboutPanel";
 import CustomCursor from "@/components/CustomCursor";
 import artworksData from "@/data/artworks.json";
+import { getArtworkBySlug } from "@/lib/artworks";
+import type { Locale } from "@/lib/i18n";
 import type { Artwork } from "@/lib/types";
 import type { MapRef } from "react-map-gl/maplibre";
 
-export default function Home() {
+export default function HomeClient({ initialLang }: { initialLang: Locale }) {
+  const lang = initialLang;
   const [activeRegion, setActiveRegion] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeMaterial, setActiveMaterial] = useState<string | null>(null);
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
-  const [lang, setLang] = useState<"es" | "en" | "eu">("es");
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const [showLanding, setShowLanding] = useState(true);
 
-  // Detect browser language on mount
-  useEffect(() => {
-    const browserLang = navigator.language?.split("-")[0];
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (browserLang === "en" || browserLang === "eu") setLang(browserLang);
-  }, []);
-  
   const mapRef = useRef<MapRef | null>(null);
 
-  // Keep the document language in sync with the selected UI language
+  // Skip the intro on deep links from artwork pages and on repeat visits in the same session.
   useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+    const params = new URLSearchParams(window.location.search);
+    const hasDeepLink = params.has("obra");
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("oteiza-intro-seen") === "1";
+    } catch {
+      seen = false;
+    }
+    if (hasDeepLink || seen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setShowLanding(false);
+    } else {
+      try {
+        sessionStorage.setItem("oteiza-intro-seen", "1");
+      } catch {
+        // ignore storage errors (private mode, etc.)
+      }
+    }
+  }, []);
+
+  // Honor ?obra=<slug> deep links coming from the artwork pages.
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("obra");
+    if (!slug) return;
+    const artwork = getArtworkBySlug(slug);
+    if (!artwork) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedArtwork(artwork);
+    const timer = setTimeout(() => {
+      mapRef.current?.flyTo({
+        center: [artwork.longitude, artwork.latitude],
+        zoom: 13,
+        pitch: 45,
+        duration: 2000,
+        essential: true,
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, []);
 
   const artworks = artworksData as Artwork[];
 
@@ -57,7 +88,7 @@ export default function Home() {
     setActiveMaterial(null);
     // Close artwork panel
     setSelectedArtwork(null);
-    
+
     // Animate map back to initial view
     if (mapRef.current) {
       mapRef.current.flyTo({
@@ -65,24 +96,23 @@ export default function Home() {
         zoom: 4,
         pitch: 10,
         duration: 2500,
-        essential: true
+        essential: true,
       });
     }
   };
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="relative w-full h-screen overflow-hidden bg-offwhite transition-colors duration-500">
-      <div className="contents" inert={aboutOpen}>
+      <main className="relative w-full h-screen overflow-hidden bg-offwhite transition-colors duration-500">
         <CustomCursor />
-        <Landing lang={lang} />
-        
-        {/* Layout Grid / Margins for "Spatial Air" */}
-        <div className="absolute inset-4 md:inset-8 pointer-events-none z-20 border border-charcoal/5 pointer-events-none" />
+        {showLanding && <Landing lang={lang} />}
 
-        <Navigation lang={lang} setLang={setLang} onAboutClick={() => setAboutOpen(true)} />
-        
-        <Map 
+        {/* Layout Grid / Margins for "Spatial Air" */}
+        <div className="absolute inset-4 md:inset-8 pointer-events-none z-20 border border-charcoal/5" />
+
+        <Navigation lang={lang} />
+
+        <Map
           mapRef={mapRef}
           artworks={artworks}
           activeRegion={activeRegion}
@@ -91,9 +121,9 @@ export default function Home() {
           onSelectArtwork={setSelectedArtwork}
           lang={lang}
         />
-        
+
         <div className="absolute bottom-8 right-8 z-30">
-          <Filters 
+          <Filters
             activeRegion={activeRegion}
             setActiveRegion={setActiveRegion}
             activeCategory={activeCategory}
@@ -104,8 +134,8 @@ export default function Home() {
             lang={lang}
           />
         </div>
-        
-        <Sidebar 
+
+        <Sidebar
           artworks={artworks}
           lang={lang}
           selectedArtwork={selectedArtwork}
@@ -115,16 +145,7 @@ export default function Home() {
           activeCategory={activeCategory}
           activeMaterial={activeMaterial}
         />
-      </div>
-
-      <AboutPanel 
-        isOpen={aboutOpen}
-        onClose={() => setAboutOpen(false)}
-        lang={lang}
-      />
-
-
-    </main>
+      </main>
     </MotionConfig>
   );
 }
