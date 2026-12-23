@@ -4,31 +4,34 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTheme } from "next-themes";
 
+const INTERACTIVE_SELECTOR =
+  'a, button, [role="button"], input, select, textarea, summary, label, .cursor-pointer';
+
 export default function CustomCursor() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const { resolvedTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
+  const enabled = !prefersReducedMotion;
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (!enabled) return;
+
     const handleMouseMove = (e: MouseEvent) => {
       setMousePos({ x: e.clientX, y: e.clientY });
-      if (!isVisible) setIsVisible(true);
+      setIsVisible(true);
 
-      const target = e.target as HTMLElement;
-      const isInteractive = 
-        target.tagName === "BUTTON" || 
-        target.tagName === "A" || 
-        target.closest("button") || 
-        target.closest("a") ||
-        window.getComputedStyle(target).cursor === "pointer";
-      
-      setIsHovering(!!isInteractive);
+      const target = e.target as HTMLElement | null;
+      const isInteractive = !!target?.closest(INTERACTIVE_SELECTOR);
+      setIsHovering(isInteractive);
     };
 
-    const handleMouseLeave = () => setIsVisible(false);
+    const handleMouseLeave = () => {
+      setIsVisible(false);
+      setIsHovering(false);
+    };
+
     const handleMouseEnter = () => setIsVisible(true);
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -40,9 +43,17 @@ export default function CustomCursor() {
       document.removeEventListener("mouseleave", handleMouseLeave);
       document.removeEventListener("mouseenter", handleMouseEnter);
     };
-  }, [isVisible, prefersReducedMotion]);
+  }, [enabled]);
 
-  if (prefersReducedMotion || !isVisible) return null;
+  // Hide the native cursor only while the custom one is actually visible on a desktop viewport.
+  useEffect(() => {
+    if (!enabled || !isVisible) return;
+    const root = document.documentElement;
+    root.classList.add("has-custom-cursor");
+    return () => root.classList.remove("has-custom-cursor");
+  }, [enabled, isVisible]);
+
+  if (!enabled || !isVisible) return null;
 
   return (
     <motion.div
@@ -67,15 +78,15 @@ export default function CustomCursor() {
         className="relative"
       >
         {isHovering && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="absolute inset-0 flex items-center justify-center"
           >
-             <div className="w-[1px] h-[4px] bg-rust/40 absolute top-0" />
-             <div className="w-[1px] h-[4px] bg-rust/40 absolute bottom-0" />
-             <div className="w-[4px] h-[1px] bg-rust/40 absolute left-0" />
-             <div className="w-[4px] h-[1px] bg-rust/40 absolute right-0" />
+            <div className="w-[1px] h-[4px] bg-rust/40 absolute top-0" />
+            <div className="w-[1px] h-[4px] bg-rust/40 absolute bottom-0" />
+            <div className="w-[4px] h-[1px] bg-rust/40 absolute left-0" />
+            <div className="w-[4px] h-[1px] bg-rust/40 absolute right-0" />
           </motion.div>
         )}
       </motion.div>
