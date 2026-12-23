@@ -6,6 +6,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import type { Artwork } from "@/lib/types";
+import { filterArtworks } from "@/lib/filterArtworks";
 
 function isWebGLSupported(): boolean {
   if (typeof document === "undefined") return false;
@@ -34,22 +35,11 @@ interface MapProps {
 const LIGHT_STYLE = "https://basemaps.cartocdn.com/gl/positron-nolabels-gl-style/style.json";
 const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json";
 
-const EUSKAL_HERRIA_CITIES = [
-  "Agiña",
-  "Bilbao",
-  "Oñati",
-  "Pamplona",
-  "San Sebastian",
-];
-
-const LATIN_AMERICA_COUNTRIES = [
-  "Argentina",
-  "Chile",
-  "Colombia",
-  "Mexico",
-  "Peru",
-  "Uruguay",
-];
+const WEBGL_MESSAGES: Record<"es" | "en" | "eu", string> = {
+  es: "Mapa no disponible: WebGL no es compatible con este navegador",
+  en: "Map unavailable — WebGL not supported in this browser",
+  eu: "Mapa ez dago erabilgarri: WebGL ez da bateragarria nabigatzaile honekin",
+};
 
 export default function Map({ artworks, activeRegion, activeCategory, activeMaterial, onSelectArtwork, mapRef, lang }: MapProps) {
   const { theme } = useTheme();
@@ -62,35 +52,10 @@ export default function Map({ artworks, activeRegion, activeCategory, activeMate
     setWebglSupported(isWebGLSupported());
   }, []);
 
-  const filteredArtworks = useMemo(() => {
-    return artworks.filter(artwork => {
-      if (activeRegion) {
-        const country = artwork.country_en;
-        const city = artwork.city_en;
-        
-        if (activeRegion === "Euskal Herria") {
-          if (!EUSKAL_HERRIA_CITIES.includes(city)) return false;
-        } else if (activeRegion === "Spain") {
-          if (country !== "Spain") return false;
-          if (EUSKAL_HERRIA_CITIES.includes(city)) return false;
-        } else if (activeRegion === "Latin America") {
-          if (!LATIN_AMERICA_COUNTRIES.includes(country)) return false;
-        } else if (activeRegion === "World") {
-          if (["Spain"].includes(country)) return false;
-        }
-      }
-      
-      if (activeCategory && artwork.category !== activeCategory) {
-        return false;
-      }
-
-      if (activeMaterial && !artwork.material.includes(activeMaterial)) {
-        return false;
-      }
-      
-      return true;
-    });
-  }, [artworks, activeRegion, activeCategory, activeMaterial]);
+  const filteredArtworks = useMemo(
+    () => filterArtworks(artworks, { activeRegion, activeCategory, activeMaterial }),
+    [artworks, activeRegion, activeCategory, activeMaterial]
+  );
 
   const getTitle = (artwork: Artwork) => {
     switch (lang) {
@@ -119,7 +84,7 @@ export default function Map({ artworks, activeRegion, activeCategory, activeMate
   if (mounted && !webglSupported) {
     return (
       <div className="absolute inset-0 z-0 flex items-center justify-center bg-offwhite text-charcoal/60 text-sm uppercase tracking-widest">
-        <span>Map unavailable — WebGL not supported in this browser</span>
+        <span>{WEBGL_MESSAGES[lang]}</span>
       </div>
     );
   }
@@ -145,28 +110,42 @@ export default function Map({ artworks, activeRegion, activeCategory, activeMate
             longitude={artwork.longitude}
             latitude={artwork.latitude}
             anchor="center"
-            onClick={e => {
-              e.originalEvent.stopPropagation();
-              mapRef?.current?.flyTo({
-                center: [artwork.longitude, artwork.latitude],
-                zoom: 13,
-                pitch: 45,
-                duration: 2500,
-                essential: true,
-              });
-              onSelectArtwork(artwork);
-            }}
           >
-            <div className="group relative cursor-pointer">
-              <div className={`w-4 h-4 border-2 transition-all duration-700 ease-in-out shadow-lg group-hover:scale-150 group-hover:bg-rust ${getMarkerStyle(artwork.category)}`} />
+            <button
+              type="button"
+              aria-label={`${getTitle(artwork)}, ${artwork.year}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                mapRef?.current?.flyTo({
+                  center: [artwork.longitude, artwork.latitude],
+                  zoom: 13,
+                  pitch: 45,
+                  duration: 2500,
+                  essential: true,
+                });
+                onSelectArtwork(artwork);
+              }}
+              className="group relative block cursor-pointer border-0 bg-transparent p-0"
+            >
+              <span className={`block w-4 h-4 border-2 transition-all duration-700 ease-in-out shadow-lg group-hover:scale-150 group-hover:bg-rust group-focus-visible:scale-150 group-focus-visible:bg-rust ${getMarkerStyle(artwork.category)}`} />
               
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none whitespace-nowrap bg-offwhite/80 backdrop-blur-sm px-2 py-1 text-[10px] uppercase tracking-widest text-charcoal border border-charcoal/10">
+              <span className="absolute top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500 pointer-events-none whitespace-nowrap bg-offwhite/80 backdrop-blur-sm px-2 py-1 text-[10px] uppercase tracking-widest text-charcoal border border-charcoal/10">
                 {getTitle(artwork)}
-              </div>
-            </div>
+              </span>
+            </button>
           </Marker>
         ))}
       </MapGL>
+      <div className="pointer-events-auto absolute bottom-1 left-[442px] z-10 bg-offwhite/60 px-1 text-[9px] leading-tight text-charcoal/70 backdrop-blur-sm transition-colors duration-500">
+        ©{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline hover:text-rust">
+          OpenStreetMap
+        </a>{" "}
+        contributors · ©{" "}
+        <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer" className="underline hover:text-rust">
+          CARTO
+        </a>
+      </div>
     </div>
   );
 }

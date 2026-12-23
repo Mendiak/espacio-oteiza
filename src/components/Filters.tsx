@@ -13,6 +13,11 @@ interface FiltersProps {
 }
 
 const REGIONS = ["Euskal Herria", "Spain", "Latin America", "World"];
+const REGION_LABELS: Record<"es" | "en" | "eu", Record<string, string>> = {
+  es: { "Euskal Herria": "Euskal Herria", Spain: "España", "Latin America": "América Latina", World: "Internacional" },
+  en: { "Euskal Herria": "Basque Country", Spain: "Spain", "Latin America": "Latin America", World: "International" },
+  eu: { "Euskal Herria": "Euskal Herria", Spain: "Espainia", "Latin America": "Amerika Latina", World: "Nazioartekoa" },
+};
 const CATEGORIES = ["built", "intervention", "unbuilt"];
 const MATERIALS = ["steel", "iron", "stone", "bronze"];
 
@@ -133,11 +138,12 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.territory}</h3>
+          <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.territory}</h2>
           {REGIONS.map((region) => (
             <button
               key={region}
               onClick={() => setActiveRegion(activeRegion === region ? null : region)}
+              aria-pressed={activeRegion === region}
               onMouseEnter={(e) => handleShowTooltip(e, region)}
               onMouseLeave={handleHideTooltip}
               onFocus={(e) => handleShowTooltip(e, region)}
@@ -147,7 +153,7 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
               }`}
             >
               <span className={`w-1 h-1 rounded-full ${activeRegion === region ? "bg-rust" : "bg-transparent"}`} />
-              {region}
+              {REGION_LABELS[lang][region]}
             </button>
           ))}
         </div>
@@ -155,11 +161,12 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
         <div className="w-8 h-px bg-concrete/30 transition-colors duration-500" />
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.spatiality}</h3>
+          <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.spatiality}</h2>
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+              aria-pressed={activeCategory === cat}
               onMouseEnter={(e) => handleShowTooltip(e, cat)}
               onMouseLeave={handleHideTooltip}
               onFocus={(e) => handleShowTooltip(e, cat)}
@@ -185,11 +192,12 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
         <div className="w-8 h-px bg-concrete/30 transition-colors duration-500" />
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.material}</h3>
+          <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.material}</h2>
           {MATERIALS.map((mat) => (
             <button
               key={mat}
               onClick={() => setActiveMaterial(activeMaterial === mat ? null : mat)}
+              aria-pressed={activeMaterial === mat}
               onMouseEnter={(e) => handleShowTooltip(e, mat)}
               onMouseLeave={handleHideTooltip}
               onFocus={(e) => handleShowTooltip(e, mat)}

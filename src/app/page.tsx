@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import Navigation from "@/components/Navigation";
 import Landing from "@/components/Landing";
 import Map from "@/components/Map";
@@ -28,6 +29,11 @@ export default function Home() {
   }, []);
   
   const mapRef = useRef<MapRef | null>(null);
+
+  // Keep the document language in sync with the selected UI language
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const artworks = artworksData as Artwork[];
 
@@ -65,48 +71,51 @@ export default function Home() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <main className="relative w-full h-screen overflow-hidden bg-offwhite transition-colors duration-500">
-      <CustomCursor />
-      <Landing lang={lang} />
-      
-      {/* Layout Grid / Margins for "Spatial Air" */}
-      <div className="absolute inset-4 md:inset-8 pointer-events-none z-20 border border-charcoal/5 pointer-events-none" />
+      <div className="contents" inert={aboutOpen}>
+        <CustomCursor />
+        <Landing lang={lang} />
+        
+        {/* Layout Grid / Margins for "Spatial Air" */}
+        <div className="absolute inset-4 md:inset-8 pointer-events-none z-20 border border-charcoal/5 pointer-events-none" />
 
-      <Navigation lang={lang} setLang={setLang} onAboutClick={() => setAboutOpen(true)} />
-      
-      <Map 
-        mapRef={mapRef}
-        artworks={artworks}
-        activeRegion={activeRegion}
-        activeCategory={activeCategory}
-        activeMaterial={activeMaterial}
-        onSelectArtwork={setSelectedArtwork}
-        lang={lang}
-      />
-      
-      <div className="absolute bottom-8 right-8 z-30">
-        <Filters 
+        <Navigation lang={lang} setLang={setLang} onAboutClick={() => setAboutOpen(true)} />
+        
+        <Map 
+          mapRef={mapRef}
+          artworks={artworks}
           activeRegion={activeRegion}
-          setActiveRegion={setActiveRegion}
           activeCategory={activeCategory}
-          setActiveCategory={setActiveCategory}
           activeMaterial={activeMaterial}
-          setActiveMaterial={setActiveMaterial}
-          onResetView={handleResetView}
+          onSelectArtwork={setSelectedArtwork}
           lang={lang}
         />
+        
+        <div className="absolute bottom-8 right-8 z-30">
+          <Filters 
+            activeRegion={activeRegion}
+            setActiveRegion={setActiveRegion}
+            activeCategory={activeCategory}
+            setActiveCategory={setActiveCategory}
+            activeMaterial={activeMaterial}
+            setActiveMaterial={setActiveMaterial}
+            onResetView={handleResetView}
+            lang={lang}
+          />
+        </div>
+        
+        <Sidebar 
+          artworks={artworks}
+          lang={lang}
+          selectedArtwork={selectedArtwork}
+          onClearSelection={() => setSelectedArtwork(null)}
+          onSelectArtwork={handleSelectArtwork}
+          activeRegion={activeRegion}
+          activeCategory={activeCategory}
+          activeMaterial={activeMaterial}
+        />
       </div>
-      
-      <Sidebar 
-        artworks={artworks}
-        lang={lang}
-        selectedArtwork={selectedArtwork}
-        onClearSelection={() => setSelectedArtwork(null)}
-        onSelectArtwork={handleSelectArtwork}
-        activeRegion={activeRegion}
-        activeCategory={activeCategory}
-        activeMaterial={activeMaterial}
-      />
 
       <AboutPanel 
         isOpen={aboutOpen}
@@ -116,5 +125,6 @@ export default function Home() {
 
 
     </main>
+    </MotionConfig>
   );
 }

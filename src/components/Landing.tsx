@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useState, useEffect } from "react";
 
 const floatingUnits = [
@@ -58,17 +58,25 @@ const SUBTITLES = {
   eu: "eskultura espazioaren bidez aztertzen"
 };
 
+const ENTER_LABELS = {
+  es: "haz clic para entrar",
+  en: "click to enter",
+  eu: "egin klik sartzeko",
+};
+
 export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
   const [phase, setPhase] = useState<"intro" | "title" | "exiting" | "hidden">("intro");
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
     const t1 = setTimeout(() => setPhase("title"), 3500);
     const t2 = setTimeout(() => setPhase("exiting"), 6000);
     const t3 = setTimeout(() => setPhase("hidden"), 7500);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, []);
+  }, [prefersReducedMotion]);
 
-  if (phase === "hidden") return null;
+  if (prefersReducedMotion || phase === "hidden") return null;
 
   const showSculpture = phase === "intro";
 
@@ -76,7 +84,8 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
     <motion.div
       animate={phase === "exiting" ? { opacity: 0 } : { opacity: 1 }}
       transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-offwhite text-charcoal overflow-hidden pointer-events-none"
+      onClick={() => setPhase("hidden")}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-offwhite text-charcoal overflow-hidden cursor-pointer"
     >
       {/* Grain texture */}
       <div className="oteiza-grain absolute inset-0" />
@@ -88,7 +97,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
         transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
         className="absolute flex items-center justify-center"
       >
-        <svg width="640" height="640" viewBox="0 0 640 640" className="text-charcoal">
+        <svg width="640" height="640" viewBox="0 0 640 640" aria-hidden="true" className="text-charcoal">
           <rect x="20" y="20" width="600" height="600" fill="none" stroke="currentColor" strokeWidth="0.5" />
           <rect x="100" y="100" width="440" height="440" fill="none" stroke="currentColor" strokeWidth="0.5" />
           <rect x="180" y="180" width="280" height="280" fill="none" stroke="currentColor" strokeWidth="0.5" />
@@ -154,6 +163,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
             width="320"
             height="320"
             viewBox="-100 -180 200 230"
+            aria-hidden="true"
             className="overflow-visible"
           >
             {/* Plane 3 — left (back layer, drawn first) */}
@@ -305,7 +315,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
         />
 
         {/* Main title */}
-        <motion.h1
+        <motion.p
           initial={{ opacity: 0, y: 40, filter: "blur(8px)" }}
           animate={
             phase === "intro"
@@ -318,7 +328,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
           espacio
           <br />
           oteiza
-        </motion.h1>
+        </motion.p>
 
         {/* Divider accent */}
         <motion.div
@@ -351,7 +361,8 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
         />
 
         {/* Entry hint */}
-        <motion.p
+        <motion.button
+          type="button"
           initial={{ opacity: 0, y: 10 }}
           animate={
             phase === "intro"
@@ -359,10 +370,10 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
               : { opacity: 1, y: 0 }
           }
           transition={{ duration: 1, delay: 2.8 }}
-          className="text-[9px] tracking-[0.45em] uppercase text-concrete/35 mt-14"
+          className="text-[9px] tracking-[0.45em] uppercase text-concrete/35 mt-14 cursor-pointer"
         >
-          click to enter
-        </motion.p>
+          {ENTER_LABELS[lang]}
+        </motion.button>
       </motion.div>
     </motion.div>
   );

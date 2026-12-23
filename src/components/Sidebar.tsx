@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { MapPin, Calendar, Box, Maximize2, ChevronLeft, Crosshair, Copy } from "lucide-react";
 import type { Artwork } from "@/lib/types";
+import { filterArtworks } from "@/lib/filterArtworks";
 
 interface SidebarProps {
   artworks: Artwork[];
@@ -36,52 +38,50 @@ const T = {
   iron: { es: "Hierro", en: "Iron", eu: "Burdina" },
   stone: { es: "Piedra", en: "Stone", eu: "Harria" },
   bronze: { es: "Bronce", en: "Bronze", eu: "Brontzea" },
+  archive: { es: "Archivo", en: "Archive", eu: "Artxiboa" },
   reference: { es: "Referencia", en: "Reference", eu: "Erreferentzia" },
+  copied: { es: "¡Copiado!", en: "Copied!", eu: "Kopiatuta!" },
 };
-
-const EUSKAL_HERRIA_CITIES = [
-  "Agiña",
-  "Bilbao",
-  "Oñati",
-  "Pamplona",
-  "San Sebastian",
-];
-
-const LATIN_AMERICA_COUNTRIES = [
-  "Argentina",
-  "Chile",
-  "Colombia",
-  "Mexico",
-  "Peru",
-  "Uruguay",
-];
 
 export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelection, onSelectArtwork, activeRegion, activeCategory, activeMaterial }: SidebarProps) {
   const [listSelected, setListSelected] = useState<Artwork | null>(null);
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const lastDetailIdRef = useRef<string | null>(null);
+  const wasDetailRef = useRef(false);
 
-  const filteredArtworks = artworks.filter(artwork => {
-    if (activeRegion) {
-      const country = artwork.country_en;
-      const city = artwork.city_en;
-      if (activeRegion === "Euskal Herria") {
-        if (!EUSKAL_HERRIA_CITIES.includes(city)) return false;
-      } else if (activeRegion === "Spain") {
-        if (country !== "Spain") return false;
-        if (EUSKAL_HERRIA_CITIES.includes(city)) return false;
-      } else if (activeRegion === "Latin America") {
-        if (!LATIN_AMERICA_COUNTRIES.includes(country)) return false;
-      } else if (activeRegion === "World") {
-        if (["Spain"].includes(country)) return false;
-      }
-    }
-    if (activeCategory && artwork.category !== activeCategory) return false;
-    if (activeMaterial && !artwork.material.includes(activeMaterial)) return false;
-    return true;
+  const filteredArtworks = filterArtworks(artworks, {
+    activeRegion,
+    activeCategory,
+    activeMaterial,
   });
 
   // Use external selection (map marker) when set, otherwise local list selection
   const activeArtwork = selectedArtwork ?? listSelected;
   const isDetail = activeArtwork !== null;
+
+  // Move focus into the detail view and back to the previous list item on return
+  useEffect(() => {
+    if (isDetail) {
+      lastDetailIdRef.current = activeArtwork?.id ?? null;
+      if (!wasDetailRef.current) backButtonRef.current?.focus();
+    } else if (wasDetailRef.current) {
+      const id = lastDetailIdRef.current;
+      let raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          const target = id
+            ? listRef.current?.querySelector<HTMLElement>(
+                `[data-artwork-id="${CSS.escape(id)}"]`
+              )
+            : null;
+          target?.focus();
+        });
+      });
+      wasDetailRef.current = isDetail;
+      return () => cancelAnimationFrame(raf);
+    }
+    wasDetailRef.current = isDetail;
+  }, [isDetail, activeArtwork?.id]);
 
   const t = (key: string) => {
     const entry = (T as Record<string, Record<string, string>>)[key];
@@ -119,12 +119,13 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
     >
       {/* Header */}
       <div className="shrink-0 p-6 pb-4">
-        <h1 className="text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md bg-offwhite/50 px-2 py-1 backdrop-blur-md transition-colors duration-500 mb-3">
+        <p className="text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md bg-offwhite/50 px-2 py-1 backdrop-blur-md transition-colors duration-500 mb-3">
           espacio oteiza
-        </h1>
+        </p>
         <div className="flex items-center gap-3 mb-1">
           {isDetail ? (
             <button
+              ref={backButtonRef}
               onClick={handleBack}
               className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-rust hover:text-rust/70 transition-colors cursor-pointer group"
             >
@@ -133,7 +134,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
             </button>
           ) : (
             <span className="text-[11px] font-semibold uppercase tracking-[0.4em] text-charcoal transition-colors duration-500">
-              {"Archivo"}
+              {t("archive")}
             </span>
           )}
         </div>
@@ -146,6 +147,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
           {!isDetail ? (
             <motion.div
               key="list"
+              ref={listRef}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -154,16 +156,19 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
               {filteredArtworks.map((artwork) => (
                 <button
                   key={artwork.id}
+                  data-artwork-id={artwork.id}
                   onClick={() => handleSelect(artwork)}
                   className="flex gap-4 text-left w-full p-3 border border-charcoal/5 hover:border-charcoal/20 bg-offwhite hover:bg-charcoal/[0.02] transition-all duration-300 group cursor-pointer"
                 >
                   {/* Thumbnail */}
-                  <div className="w-24 h-24 shrink-0 bg-charcoal/5 border border-charcoal/10 overflow-hidden flex items-center justify-center">
+                  <div className="relative w-24 h-24 shrink-0 bg-charcoal/5 border border-charcoal/10 overflow-hidden flex items-center justify-center">
                     {artwork.image && !artwork.image.includes("placeholder") ? (
-                      <img
+                      <Image
                         src={artwork.image}
                         alt={getLocalized(artwork, "title")}
-                        className="w-full h-full object-contain grayscale group-hover:grayscale-0 transition-all duration-500"
+                        fill
+                        sizes="96px"
+                        className="object-contain grayscale group-hover:grayscale-0 transition-all duration-500"
                       />
                     ) : (
                       <div className="w-10 h-10 border border-concrete/20 rotate-45 flex items-center justify-center">
@@ -235,7 +240,7 @@ function DetailView({
   const materialsText = getLocalized(artwork, "materials");
 
   const copyCoords = () => {
-    navigator.clipboard.writeText(`${artwork.latitude}, ${artwork.longitude}`);
+    void navigator.clipboard.writeText(`${artwork.latitude}, ${artwork.longitude}`).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -250,10 +255,13 @@ function DetailView({
       <div className="relative h-[260px] bg-charcoal/5 border border-charcoal/10 overflow-hidden mb-6 transition-colors duration-500 group/img">
         {artwork.image && !artwork.image.includes("placeholder") ? (
           <>
-            <img
+            <Image
               src={artwork.image}
               alt={getLocalized(artwork, "title")}
-              className="w-full h-full object-contain grayscale filter transition-all duration-1000 group-hover/img:grayscale-0"
+              fill
+              sizes="(max-width: 430px) 100vw, 430px"
+              fetchPriority="low"
+              className="object-contain grayscale filter transition-all duration-1000 group-hover/img:grayscale-0"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-charcoal/20 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-700" />
           </>
@@ -319,11 +327,10 @@ function DetailView({
             <div className="flex flex-col">
               <span className="text-[8px] uppercase tracking-wider text-concrete font-bold flex items-center gap-1.5">
                 {t("coordinates")}
-                {copied ? (
-                  <span className="text-rust font-bold">Copied!</span>
-                ) : (
-                  <Copy size={9} className="text-concrete/40 group-hover:text-rust transition-colors" />
-                )}
+                <span role="status" aria-live="polite" className="text-rust font-bold">
+                  {copied ? t("copied") : ""}
+                </span>
+                <Copy size={9} className="text-concrete/40 group-hover:text-rust transition-colors" />
               </span>
               <span className="text-xs text-charcoal font-medium font-mono">
                 {artwork.latitude.toFixed(4)}, {artwork.longitude.toFixed(4)}

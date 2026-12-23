@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { X } from "lucide-react";
 
 interface AboutPanelProps {
@@ -57,9 +58,12 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
   const t = CONTENT[lang];
 
   useEffect(() => {
-    if (isOpen) {
-      closeRef.current?.focus();
-    }
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => {
+      previouslyFocused?.focus?.();
+    };
   }, [isOpen]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -161,10 +165,13 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
                   </h3>
                   <div className="flex flex-col gap-4">
                     <div className="relative h-[200px] bg-charcoal/5 border border-charcoal/10 overflow-hidden group/img transition-colors duration-500">
-                      <img
+                      <Image
                         src="/images/oteiza.jpg"
                         alt="Jorge Oteiza"
-                        className="w-full h-full object-cover grayscale filter transition-all duration-1000 group-hover/img:grayscale-0"
+                        fill
+                        sizes="(max-width: 640px) 100vw, 600px"
+                        fetchPriority="low"
+                        className="object-cover grayscale filter transition-all duration-1000 group-hover/img:grayscale-0"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-charcoal/20 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-700" />
                     </div>

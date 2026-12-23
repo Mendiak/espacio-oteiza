@@ -43,20 +43,23 @@ export default function Navigation({ lang, setLang, onAboutClick }: NavigationPr
           <div className="flex gap-2 text-[10px] font-bold tracking-wider text-concrete bg-offwhite/50 px-3 py-2 backdrop-blur-md border border-charcoal/10 shadow-sm transition-colors duration-500">
             <button 
               onClick={() => setLang("es")} 
+              aria-pressed={lang === "es"}
               className={`hover:text-rust transition-colors cursor-pointer ${lang === "es" ? "text-rust font-black" : ""}`}
             >
               ES
             </button>
-            <span className="opacity-30">/</span>
+            <span className="opacity-30" aria-hidden="true">/</span>
             <button 
               onClick={() => setLang("en")} 
+              aria-pressed={lang === "en"}
               className={`hover:text-rust transition-colors cursor-pointer ${lang === "en" ? "text-rust font-black" : ""}`}
             >
               EN
             </button>
-            <span className="opacity-30">/</span>
+            <span className="opacity-30" aria-hidden="true">/</span>
             <button 
               onClick={() => setLang("eu")} 
+              aria-pressed={lang === "eu"}
               className={`hover:text-rust transition-colors cursor-pointer ${lang === "eu" ? "text-rust font-black" : ""}`}
             >
               EU
