@@ -48,7 +48,7 @@ const LABEL_NAME_FIELD: Record<Lang, string> = {
   eu: "name",
 };
 
-const rawStyleCache = new Map<string, StyleSpecification>();
+const rawStyleCache: Record<string, StyleSpecification> = {};
 
 function rewriteNameField(expression: unknown, field: string): unknown {
   if (!Array.isArray(expression)) return expression;
@@ -80,12 +80,12 @@ function localizeStyle(style: StyleSpecification, lang: Lang): StyleSpecificatio
 }
 
 async function loadStyle(url: string, lang: Lang, signal?: AbortSignal): Promise<StyleSpecification> {
-  let raw = rawStyleCache.get(url);
+  let raw = rawStyleCache[url];
   if (!raw) {
     const response = await fetch(url, { signal });
     if (!response.ok) throw new Error(`Failed to load map style: ${response.status}`);
     raw = (await response.json()) as StyleSpecification;
-    rawStyleCache.set(url, raw);
+    rawStyleCache[url] = raw;
   }
   return localizeStyle(raw, lang);
 }
