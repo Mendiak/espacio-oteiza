@@ -3,6 +3,7 @@
 import { useMemo, useEffect, useState } from "react";
 import MapGL, { Marker, MapRef } from "react-map-gl/maplibre";
 import maplibregl from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import type { Artwork } from "@/lib/types";
@@ -35,6 +36,60 @@ interface MapProps {
 const LIGHT_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
+type Lang = "es" | "en" | "eu";
+
+// CARTO's basemap styles prefer `name:en` for most place labels, so by default
+// the map shows "Spain" even on the Spanish site. Swap that field for the
+// active locale. The tiles have no `name:eu`, so Basque falls back to the local
+// `name` (which carries Basque toponyms such as "Donostia / San Sebastián").
+const LABEL_NAME_FIELD: Record<Lang, string> = {
+  es: "name:es",
+  en: "name:en",
+  eu: "name",
+};
+
+const rawStyleCache = new Map<string, StyleSpecification>();
+
+function rewriteNameField(expression: unknown, field: string): unknown {
+  if (!Array.isArray(expression)) return expression;
+  if (expression[0] === "get" && expression[1] === "name:en") {
+    return ["get", field];
+  }
+  return expression.map((part) => rewriteNameField(part, field));
+}
+
+function localizeStyle(style: StyleSpecification, lang: Lang): StyleSpecification {
+  const field = LABEL_NAME_FIELD[lang];
+  if (field === "name:en") return style;
+
+  const layers = style.layers.map((layer) => {
+    if (layer.type !== "symbol") return layer;
+    const layout = layer.layout as Record<string, unknown> | undefined;
+    const textField = layout?.["text-field"];
+    if (!textField) return layer;
+    return {
+      ...layer,
+      layout: {
+        ...layer.layout,
+        "text-field": rewriteNameField(textField, field),
+      },
+    };
+  });
+
+  return { ...style, layers } as StyleSpecification;
+}
+
+async function loadStyle(url: string, lang: Lang, signal?: AbortSignal): Promise<StyleSpecification> {
+  let raw = rawStyleCache.get(url);
+  if (!raw) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`Failed to load map style: ${response.status}`);
+    raw = (await response.json()) as StyleSpecification;
+    rawStyleCache.set(url, raw);
+  }
+  return localizeStyle(raw, lang);
+}
+
 const WEBGL_MESSAGES: Record<"es" | "en" | "eu", string> = {
   es: "Mapa no disponible: WebGL no es compatible con este navegador",
   en: "Map unavailable — WebGL not supported in this browser",
@@ -45,12 +100,34 @@ export default function Map({ artworks, activeRegion, activeCategory, activeMate
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [webglSupported, setWebglSupported] = useState(true);
+  const [localizedStyle, setLocalizedStyle] = useState<StyleSpecification | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     setWebglSupported(isWebGLSupported());
   }, []);
+
+  const styleUrl = mounted && theme === "dark" ? DARK_STYLE : LIGHT_STYLE;
+
+  useEffect(() => {
+    if (!mounted) return;
+    const controller = new AbortController();
+    let cancelled = false;
+
+    loadStyle(styleUrl, lang, controller.signal)
+      .then((style) => {
+        if (!cancelled) setLocalizedStyle(style);
+      })
+      .catch(() => {
+        // Keep the previous style (or the plain basemap URL) if the fetch fails.
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [mounted, styleUrl, lang]);
 
   const filteredArtworks = useMemo(
     () => filterArtworks(artworks, { activeRegion, activeCategory, activeMaterial }),
@@ -99,7 +176,7 @@ export default function Map({ artworks, activeRegion, activeCategory, activeMate
           zoom: 4,
           pitch: 10,
         }}
-        mapStyle={mounted && theme === "dark" ? DARK_STYLE : LIGHT_STYLE}
+        mapStyle={localizedStyle ?? styleUrl}
         mapLib={maplibregl}
         attributionControl={false}
         canvasContextAttributes={{ contextType: "webgl" }}
