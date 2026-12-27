@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DEFAULT_LOCALE, getUI, isLocale, type Locale } from "@/lib/i18n";
+import { toDisplayText } from "@/lib/text";
 
 export default function NotFound() {
   const pathname = usePathname();
@@ -11,10 +12,10 @@ export default function NotFound() {
   const ui = getUI(lang);
 
   return (
-    <main className="oteiza-grain flex h-screen flex-col items-center justify-center overflow-y-auto bg-offwhite px-6 text-center text-charcoal">
+    <main className="oteiza-grain flex min-h-dvh flex-col items-center justify-center overflow-x-hidden bg-offwhite px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center text-charcoal">
       <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.35em] text-rust">404</p>
       <h1 className="font-display text-4xl uppercase tracking-tight md:text-6xl">
-        {ui.notFoundTitle}
+        {toDisplayText(ui.notFoundTitle)}
       </h1>
       <p className="mt-4 max-w-md text-sm font-light leading-relaxed text-charcoal/75">
         {ui.notFoundText}

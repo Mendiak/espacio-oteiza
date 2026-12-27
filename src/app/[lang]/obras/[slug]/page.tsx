@@ -7,6 +7,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import JsonLd from "@/components/JsonLd";
 import { getLocalized, getUI, isLocale, type Locale, type UIStrings } from "@/lib/i18n";
+import { getLearnContent, getLearnPaths } from "@/lib/learn";
+import { toDisplayText } from "@/lib/text";
 import {
   artworks,
   getArtworkBySlug,
@@ -90,10 +92,13 @@ export default async function ArtworkPage({ params }: { params: Params }) {
     ? (ui[artwork.subtype as keyof UIStrings] ?? artwork.subtype)
     : null;
   const related = getRelatedArtworks(artwork);
+  const learnContent = getLearnContent(lang);
+  const learnPaths = getLearnPaths(lang);
+  const isPamplonaRoute = artwork.city_en === "Pamplona";
   const osmUrl = `https://www.openstreetmap.org/?mlat=${artwork.latitude}&mlon=${artwork.longitude}#map=15/${artwork.latitude}/${artwork.longitude}`;
 
   return (
-    <main className="oteiza-grain h-screen overflow-y-auto bg-offwhite text-charcoal transition-colors duration-500">
+    <main className="oteiza-grain min-h-dvh bg-offwhite text-charcoal transition-colors duration-500">
       <JsonLd data={artworkJsonLd(artwork, lang, pageUrl)} />
       <JsonLd
         data={breadcrumbJsonLd([
@@ -105,7 +110,7 @@ export default async function ArtworkPage({ params }: { params: Params }) {
 
       <SiteHeader lang={lang} alternatePaths={paths} active="obras" />
 
-      <article className="mx-auto max-w-6xl px-6 pb-4 pt-24 md:px-8 md:pt-28">
+      <article className="mx-auto max-w-6xl px-5 pb-4 pt-[calc(5.5rem+env(safe-area-inset-top))] sm:px-6 md:px-8 md:pt-28">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-concrete">
           <Link href={`/${lang}`} className="transition-colors hover:text-rust">
@@ -128,7 +133,7 @@ export default async function ArtworkPage({ params }: { params: Params }) {
             </span>
           </div>
           <h1 className="max-w-4xl font-display text-4xl leading-[0.95] tracking-tight md:text-6xl">
-            {title}
+            {toDisplayText(title)}
           </h1>
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-concrete">
             {artwork.year} · {city}, {country}
@@ -229,7 +234,7 @@ export default async function ArtworkPage({ params }: { params: Params }) {
             <div className="flex flex-wrap gap-3">
               <Link
                 href={`/${lang}?obra=${slug}`}
-                className="inline-flex items-center gap-2 bg-charcoal px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-offwhite transition-colors hover:bg-rust"
+                className="inline-flex min-h-12 items-center gap-2 bg-charcoal px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-offwhite transition-colors hover:bg-rust"
               >
                 {ui.viewOnMap} →
               </Link>
@@ -237,11 +242,28 @@ export default async function ArtworkPage({ params }: { params: Params }) {
                 href={osmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 border border-charcoal/20 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-charcoal transition-colors hover:border-rust hover:text-rust"
+                className="inline-flex min-h-12 items-center gap-2 border border-charcoal/20 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-charcoal transition-colors hover:border-rust hover:text-rust"
               >
                 {ui.openInOsm} <ArrowUpRight size={13} />
               </a>
             </div>
+
+            {isPamplonaRoute && (
+              <div className="border border-charcoal/10 bg-charcoal/[0.02] p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rust">
+                  {learnContent.route.breadcrumbLabel}
+                </p>
+                <p className="mt-2 text-sm font-light leading-relaxed text-charcoal/80">
+                  {learnContent.route.workCallout}
+                </p>
+                <Link
+                  href={learnPaths.route}
+                  className="mt-3 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-rust transition-colors hover:text-charcoal"
+                >
+                  {learnContent.route.workCalloutCta} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -274,7 +296,7 @@ export default async function ArtworkPage({ params }: { params: Params }) {
                         />
                       </div>
                       <h3 className="text-xs font-medium uppercase leading-snug tracking-[0.04em] text-charcoal transition-colors group-hover:text-rust">
-                        {itemTitle}
+                        {toDisplayText(itemTitle)}
                       </h3>
                       <p className="mt-1.5 text-[9px] uppercase tracking-[0.15em] text-concrete">
                         {item.year} · {itemCity}
@@ -287,14 +309,17 @@ export default async function ArtworkPage({ params }: { params: Params }) {
           </section>
         )}
 
-        <div className="mt-14 flex flex-wrap items-center gap-6 text-[10px] font-bold uppercase tracking-[0.2em]">
+        <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] font-bold uppercase tracking-[0.2em]">
           <Link
             href={`/${lang}/obras`}
-            className="inline-flex items-center gap-2 text-rust transition-colors hover:text-charcoal"
+            className="inline-flex min-h-11 items-center gap-2 text-rust transition-colors hover:text-charcoal"
           >
             <ArrowLeft size={13} /> {ui.backToWorks}
           </Link>
-          <Link href={`/${lang}`} className="text-concrete transition-colors hover:text-rust">
+          <Link
+            href={`/${lang}`}
+            className="inline-flex min-h-11 items-center text-concrete transition-colors hover:text-rust"
+          >
             {ui.backToMap}
           </Link>
         </div>

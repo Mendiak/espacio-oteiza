@@ -12,16 +12,16 @@ interface FiltersProps {
   lang: "es" | "en" | "eu";
 }
 
-const REGIONS = ["Euskal Herria", "Spain", "Latin America", "World"];
-const REGION_LABELS: Record<"es" | "en" | "eu", Record<string, string>> = {
+export const FILTER_REGIONS = ["Euskal Herria", "Spain", "Latin America", "World"];
+export const FILTER_REGION_LABELS: Record<"es" | "en" | "eu", Record<string, string>> = {
   es: { "Euskal Herria": "Euskal Herria", Spain: "España", "Latin America": "América Latina", World: "Internacional" },
   en: { "Euskal Herria": "Basque Country", Spain: "Spain", "Latin America": "Latin America", World: "International" },
   eu: { "Euskal Herria": "Euskal Herria", Spain: "Espainia", "Latin America": "Amerika Latina", World: "Nazioartekoa" },
 };
-const CATEGORIES = ["built", "intervention", "unbuilt"];
-const MATERIALS = ["steel", "iron", "stone", "bronze"];
+export const FILTER_CATEGORIES = ["built", "intervention", "unbuilt"];
+export const FILTER_MATERIALS = ["steel", "iron", "stone", "bronze"];
 
-const T = {
+export const FILTER_T = {
   es: {
     filters: "Filtros",
     territory: "Territorio",
@@ -111,7 +111,7 @@ const TOOLTIPS: Record<string, Record<string, { title: string; desc: string }>> 
 export default function Filters({ activeRegion, setActiveRegion, activeCategory, setActiveCategory, activeMaterial, setActiveMaterial, onResetView, lang }: FiltersProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [tooltipY, setTooltipY] = useState<number>(0);
-  const t = T[lang];
+  const t = FILTER_T[lang];
 
   const handleShowTooltip = (e: React.MouseEvent | React.FocusEvent, key: string) => {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -139,7 +139,7 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
 
         <div className="flex flex-col gap-3">
           <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.territory}</h2>
-          {REGIONS.map((region) => (
+          {FILTER_REGIONS.map((region) => (
             <button
               key={region}
               onClick={() => setActiveRegion(activeRegion === region ? null : region)}
@@ -153,7 +153,7 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
               }`}
             >
               <span className={`w-1 h-1 rounded-full ${activeRegion === region ? "bg-rust" : "bg-transparent"}`} />
-              {REGION_LABELS[lang][region]}
+              {FILTER_REGION_LABELS[lang][region]}
             </button>
           ))}
         </div>
@@ -162,7 +162,7 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
 
         <div className="flex flex-col gap-3">
           <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.spatiality}</h2>
-          {CATEGORIES.map((cat) => (
+          {FILTER_CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
@@ -193,7 +193,7 @@ export default function Filters({ activeRegion, setActiveRegion, activeCategory,
 
         <div className="flex flex-col gap-3">
           <h2 className="text-[10px] uppercase tracking-[0.3em] text-concrete font-bold transition-colors duration-500">{t.material}</h2>
-          {MATERIALS.map((mat) => (
+          {FILTER_MATERIALS.map((mat) => (
             <button
               key={mat}
               onClick={() => setActiveMaterial(activeMaterial === mat ? null : mat)}

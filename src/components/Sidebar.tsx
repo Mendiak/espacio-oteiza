@@ -8,6 +8,7 @@ import { MapPin, Calendar, Box, Maximize2, ChevronLeft, Crosshair, Copy, ArrowUp
 import type { Artwork } from "@/lib/types";
 import { filterArtworks } from "@/lib/filterArtworks";
 import { getArtworkSlug } from "@/lib/artworks";
+import { getLocalized as getLocalizedField } from "@/lib/i18n";
 
 interface SidebarProps {
   artworks: Artwork[];
@@ -18,9 +19,11 @@ interface SidebarProps {
   activeRegion?: string | null;
   activeCategory?: string | null;
   activeMaterial?: string | null;
+  /** Reset the map/view when the brand title is pressed. */
+  onHomeClick?: () => void;
 }
 
-const T = {
+export const ARTWORK_LABELS = {
   materials: { es: "Materiales", en: "Materials", eu: "Materialak" },
   spatiality: { es: "Espacialidad", en: "Spatiality", eu: "Espazialitatea" },
   built: { es: "Obra Construida", en: "Built Work", eu: "Eraikitako Obra" },
@@ -46,7 +49,17 @@ const T = {
   viewFullPage: { es: "Ver ficha completa", en: "View full record", eu: "Ikusi fitxa osoa" },
 };
 
-export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelection, onSelectArtwork, activeRegion, activeCategory, activeMaterial }: SidebarProps) {
+export type ArtworkLabelKey = keyof typeof ARTWORK_LABELS;
+
+export function formatArtworkTitle(artwork: Artwork, lang: "es" | "en" | "eu"): string {
+  const key = `title_${lang}` as keyof Artwork;
+  return (artwork[key] as string)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+}
+
+export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelection, onSelectArtwork, activeRegion, activeCategory, activeMaterial, onHomeClick }: SidebarProps) {
   const [listSelected, setListSelected] = useState<Artwork | null>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -87,7 +100,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
   }, [isDetail, activeArtwork?.id]);
 
   const t = (key: string) => {
-    const entry = (T as Record<string, Record<string, string>>)[key];
+    const entry = (ARTWORK_LABELS as Record<string, Record<string, string>>)[key];
     return entry?.[lang] ?? key;
   };
 
@@ -107,11 +120,7 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
     if (selectedArtwork) onClearSelection?.();
   };
 
-  const title = (artwork: Artwork) =>
-    getLocalized(artwork, "title")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toUpperCase();
+  const title = (artwork: Artwork) => formatArtworkTitle(artwork, lang);
 
   return (
     <motion.aside
@@ -122,9 +131,13 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
     >
       {/* Header */}
       <div className="shrink-0 p-6 pb-4">
-        <p className="text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md bg-offwhite/50 px-2 py-1 backdrop-blur-md transition-colors duration-500 mb-3 font-display">
+        <Link
+          href={`/${lang}`}
+          onClick={onHomeClick}
+          className="mb-3 inline-block bg-offwhite/50 px-2 py-1 font-display text-2xl uppercase tracking-tighter text-charcoal drop-shadow-md backdrop-blur-md transition-colors duration-500"
+        >
           espacio oteiza
-        </p>
+        </Link>
         <div className="flex items-center gap-3 mb-1">
           {isDetail ? (
             <button
@@ -157,57 +170,13 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
               className="flex flex-col gap-3"
             >
               {filteredArtworks.map((artwork) => (
-                <button
+                <ArtworkListItem
                   key={artwork.id}
-                  data-artwork-id={artwork.id}
-                  onClick={() => handleSelect(artwork)}
-                  className="flex gap-4 text-left w-full p-3 border border-charcoal/5 hover:border-charcoal/20 bg-offwhite hover:bg-charcoal/[0.02] transition-all duration-300 group cursor-pointer"
-                >
-                  {/* Thumbnail */}
-                  <div className="relative w-24 h-24 shrink-0 bg-charcoal/5 border border-charcoal/10 overflow-hidden flex items-center justify-center">
-                    {artwork.image && !artwork.image.includes("placeholder") ? (
-                      <Image
-                        src={artwork.image}
-                        alt={getLocalized(artwork, "title")}
-                        fill
-                        sizes="96px"
-                        className="object-contain grayscale group-hover:grayscale-0 transition-all duration-500"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 border border-concrete/20 rotate-45 flex items-center justify-center">
-                        <div className="w-6 h-6 border border-rust/20 -rotate-12" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-xs uppercase tracking-[0.05em] text-charcoal font-medium leading-snug transition-colors duration-500 line-clamp-2">
-                      {title(artwork)}
-                    </h3>
-                    <div className="flex flex-col gap-0.5 mt-1.5">
-                      <span className="text-[9px] uppercase tracking-[0.15em] text-concrete font-medium">
-                        {artwork.year}
-                      </span>
-                      <span className="text-[9px] uppercase tracking-[0.15em] text-concrete font-medium truncate">
-                        {getLocalized(artwork, "city")}
-                      </span>
-                      <span className="text-[9px] uppercase tracking-[0.15em] text-concrete font-medium truncate">
-                        {t(artwork.category)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      {artwork.material.map((m) => (
-                        <span
-                          key={m}
-                          className="px-1.5 py-[1px] bg-charcoal/5 text-[7px] uppercase tracking-widest text-concrete font-semibold rounded-[1px]"
-                        >
-                          {t(m)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </button>
+                  artwork={artwork}
+                  lang={lang}
+                  t={t}
+                  onSelect={handleSelect}
+                />
               ))}
             </motion.div>
           ) : activeArtwork ? (
@@ -226,7 +195,74 @@ export default function Sidebar({ artworks, lang, selectedArtwork, onClearSelect
   );
 }
 
-function DetailView({
+export function ArtworkListItem({
+  artwork,
+  lang,
+  t,
+  onSelect,
+}: {
+  artwork: Artwork;
+  lang: "es" | "en" | "eu";
+  t: (key: string) => string;
+  onSelect: (artwork: Artwork) => void;
+}) {
+  const localizedTitle = formatArtworkTitle(artwork, lang);
+  return (
+    <button
+      type="button"
+      data-artwork-id={artwork.id}
+      onClick={() => onSelect(artwork)}
+      className="flex w-full cursor-pointer gap-4 border border-charcoal/5 bg-offwhite p-3 text-left transition-all duration-300 hover:border-charcoal/20 hover:bg-charcoal/[0.02] group"
+    >
+      {/* Thumbnail */}
+      <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden border border-charcoal/10 bg-charcoal/5">
+        {artwork.image && !artwork.image.includes("placeholder") ? (
+          <Image
+            src={artwork.image}
+            alt={localizedTitle}
+            fill
+            sizes="96px"
+            className="object-contain grayscale transition-all duration-500 group-hover:grayscale-0"
+          />
+        ) : (
+          <div className="flex h-10 w-10 rotate-45 items-center justify-center border border-concrete/20">
+            <div className="h-6 w-6 -rotate-12 border border-rust/20" />
+          </div>
+        )}
+      </div>
+
+      {/* Info */}
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 text-xs font-medium uppercase leading-snug tracking-[0.05em] text-charcoal transition-colors duration-500">
+          {localizedTitle}
+        </h3>
+        <div className="mt-1.5 flex flex-col gap-0.5">
+          <span className="text-[9px] font-medium uppercase tracking-[0.15em] text-concrete">
+            {artwork.year}
+          </span>
+          <span className="truncate text-[9px] font-medium uppercase tracking-[0.15em] text-concrete">
+            {getLocalizedField(artwork, "city", lang)}
+          </span>
+          <span className="truncate text-[9px] font-medium uppercase tracking-[0.15em] text-concrete">
+            {t(artwork.category)}
+          </span>
+        </div>
+        <div className="mt-1.5 flex items-center gap-1.5">
+          {artwork.material.map((m) => (
+            <span
+              key={m}
+              className="rounded-[1px] bg-charcoal/5 px-1.5 py-[1px] text-[7px] font-semibold uppercase tracking-widest text-concrete"
+            >
+              {t(m)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+export function DetailView({
   artwork,
   lang,
   t,

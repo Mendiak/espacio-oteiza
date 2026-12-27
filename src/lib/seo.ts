@@ -33,6 +33,34 @@ export function aboutPaths(): LocalePaths {
   return { es: "/es/sobre", en: "/en/sobre", eu: "/eu/sobre" };
 }
 
+export function learnHubPaths(): LocalePaths {
+  return { es: "/es/aprender", en: "/en/aprender", eu: "/eu/aprender" };
+}
+
+export function learnPillarPaths(): LocalePaths {
+  return {
+    es: "/es/aprender/teoria-del-vacio",
+    en: "/en/aprender/teoria-del-vacio",
+    eu: "/eu/aprender/teoria-del-vacio",
+  };
+}
+
+export function learnGlossaryPaths(): LocalePaths {
+  return {
+    es: "/es/aprender/glosario",
+    en: "/en/aprender/glosario",
+    eu: "/eu/aprender/glosario",
+  };
+}
+
+export function learnRoutePaths(): LocalePaths {
+  return {
+    es: "/es/rutas/oteiza-en-pamplona",
+    en: "/en/rutas/oteiza-en-pamplona",
+    eu: "/eu/rutas/oteiza-en-pamplona",
+  };
+}
+
 export function artworkPaths(slug: string): LocalePaths {
   return {
     es: `/es/obras/${slug}`,

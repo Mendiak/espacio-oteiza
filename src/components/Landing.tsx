@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { useState, useEffect } from "react";
+import { getUI } from "@/lib/i18n";
 
 const floatingUnits = [
   { x: "12%", y: "18%", size: 44, delay: 0.3 },
@@ -67,12 +68,17 @@ const ENTER_LABELS = {
 export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
   const [phase, setPhase] = useState<"intro" | "title" | "exiting" | "hidden">("intro");
   const prefersReducedMotion = useReducedMotion();
+  const ui = getUI(lang);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
-    const t1 = setTimeout(() => setPhase("title"), 3500);
-    const t2 = setTimeout(() => setPhase("exiting"), 6000);
-    const t3 = setTimeout(() => setPhase("hidden"), 7500);
+    // Touch / small screens get a shorter intro so the map is reached sooner.
+    const compact =
+      window.matchMedia("(max-width: 767px)").matches ||
+      window.matchMedia("(pointer: coarse)").matches;
+    const t1 = setTimeout(() => setPhase("title"), compact ? 1800 : 3500);
+    const t2 = setTimeout(() => setPhase("exiting"), compact ? 3200 : 6000);
+    const t3 = setTimeout(() => setPhase("hidden"), compact ? 4400 : 7500);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [prefersReducedMotion]);
 
@@ -311,7 +317,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
           initial={{ scaleX: 0 }}
           animate={phase === "intro" ? { scaleX: 0 } : { scaleX: 1 }}
           transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="w-16 h-px bg-rust/30 mb-8 origin-center"
+          className="mb-6 w-16 h-px origin-center bg-rust/30 md:mb-8"
         />
 
         {/* Main title */}
@@ -323,7 +329,7 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
               : { opacity: 1, y: 0, filter: "blur(0px)" }
           }
           transition={{ duration: 1.2, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="text-5xl md:text-7xl tracking-tighter uppercase text-center font-display leading-[0.9]"
+          className="px-4 text-center font-display text-5xl uppercase leading-[0.9] tracking-tighter md:text-7xl"
         >
           espacio
           <br />
@@ -370,9 +376,10 @@ export default function Landing({ lang }: { lang: "es" | "en" | "eu" }) {
               : { opacity: 1, y: 0 }
           }
           transition={{ duration: 1, delay: 2.8 }}
-          className="text-[9px] tracking-[0.45em] uppercase text-concrete/35 mt-14 cursor-pointer"
+          className="mt-10 cursor-pointer text-[9px] uppercase tracking-[0.45em] text-concrete/35 md:mt-14"
         >
-          {ENTER_LABELS[lang]}
+          <span className="pointer-coarse:hidden">{ENTER_LABELS[lang]}</span>
+          <span className="hidden pointer-coarse:inline">{ui.tapToEnter}</span>
         </motion.button>
       </motion.div>
     </motion.div>

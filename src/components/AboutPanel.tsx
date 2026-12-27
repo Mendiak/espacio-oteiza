@@ -4,6 +4,7 @@ import { useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { X } from "lucide-react";
+import { toDisplayText } from "@/lib/text";
 
 interface AboutPanelProps {
   isOpen: boolean;
@@ -19,8 +20,8 @@ const CONTENT = {
     subtitle: "ESPACIO OTEIZA — LABORATORIO DIGITAL",
     projectTitle: "El Proyecto",
     projectText: "Espacio Oteiza es un laboratorio cartográfico digital dedicado a la investigación del vacío y la desocupación espacial en la obra del escultor vasco Jorge Oteiza (1908–2003). Este prototipo geolocaliza sus monumentos públicos más significativos y piezas clave de su laboratorio experimental, explorando la relación indisoluble entre la escultura, el espacio sagrado y el paisaje natural.",
-    theoryTitle: "La Teoría del Vacío",
-    theoryText: "Para Oteiza, la escultura no consiste en rellenar el espacio con masa, sino en desocuparlo. Su 'Propósito Experimental' culminó en 1959 al declarar conclusa su obra escultórica, habiendo alcanzado la 'caja vacía' o 'caja metafísica': un espacio protegido y cargado de energía espiritual donde el vacío se convierte en pura presencia activa y trascendente.",
+    theoryTitle: "El vacío y el Propósito Experimental",
+    theoryText: "Para Oteiza, la escultura no llena el espacio con masa: lo desocupa. Su Propósito Experimental culminó en 1958-59 con las conclusiones experimentales, entre ellas las cajas vacías y las cajas metafísicas, que no son lo mismo. En 1959 dio por conclusa su creación escultórica experimental y pasó a la teoría, la poesía y la acción cultural.",
     biographyTitle: "Jorge Oteiza (1908–2003)",
     biographyText: "Nacido en Orio, Oteiza fue uno de los artistas y teóricos más influyentes de la vanguardia del siglo XX. Ganador del Gran Premio de Escultura en la Bienal de São Paulo (1957), su trabajo abarcó no solo la escultura en hierro, piedra y tizas, sino también la poesía, la arquitectura, la antropología y la política cultural vasca.",
     readMore: "Leer más en Wikipedia",
@@ -31,8 +32,8 @@ const CONTENT = {
     subtitle: "OTEIZA SPACE — DIGITAL LABORATORY",
     projectTitle: "The Project",
     projectText: "Oteiza Space is a digital cartographic laboratory dedicated to the research of empty space and spatial de-occupation in the work of the Basque sculptor Jorge Oteiza (1908–2003). This prototype geolocates his most significant public monuments and key pieces of his experimental laboratory, exploring the indissoluble relationship between sculpture, sacred space, and the natural landscape.",
-    theoryTitle: "The Theory of the Void",
-    theoryText: "For Oteiza, sculpture is not about filling space with mass, but about de-occupying it. His 'Experimental Purpose' culminated in 1959 when he declared his sculptural work complete, having achieved the 'empty box' or 'metaphysical box': a protected space charged with spiritual energy where the void becomes pure active and transcendent presence.",
+    theoryTitle: "The void and the Experimental Programme",
+    theoryText: "For Oteiza, sculpture does not fill space with mass: it de-occupies it. His Experimental Programme culminated in 1958-59 in the experimental conclusions, among them the empty boxes and the metaphysical boxes, which are not the same thing. In 1959 he concluded his experimental sculptural work and turned to theory, poetry and cultural action.",
     biographyTitle: "Jorge Oteiza (1908–2003)",
     biographyText: "Born in Orio, Oteiza was one of the most influential artists and theorists of the 20th-century avant-garde. Winner of the Grand Prize for Sculpture at the São Paulo Biennial (1957), his work spanned not only sculpture in iron, stone, and chalk, but also poetry, architecture, anthropology, and Basque cultural politics.",
     readMore: "Read more on Wikipedia",
@@ -43,8 +44,8 @@ const CONTENT = {
     subtitle: "OTEIZA ESPAZIOA — LABORATEGI DIGITALA",
     projectTitle: "Proiektua",
     projectText: "Oteiza Espazioa Jorge Oteiza (1908–2003) euskal eskultorearen lanean hutsunea eta espazioaren desokupazioa ikertzeko laborategi kartografiko digitala da. Prototipo honek bere monumentu publiko esanguratsuenak eta bere laborategi esperimentaleko lan nagusiak geolokalizatzen ditu, eskulturaren, espazio sakratuaren eta paisaia naturalaren arteko harreman disolbaezina arakatuz.",
-    theoryTitle: "Hutsunearen Teoria",
-    theoryText: "Oteizarentzat, eskultura ez da espazioa masaz betetzea, desokupatzea baizik. Bere 'Proposamen Esperimentala' 1959an amaitu zen bere lan eskultorikoa bukatutzat eman zuenean, 'kutxa hutsa' edo 'kutxa metafisikoa' lortu ondoren: energia espiritualez kargatutako espazio babestua, non hutsunea presentzia aktibo eta transzendente huts bihurtzen den.",
+    theoryTitle: "Hutsunea eta Propósito Esperimentala",
+    theoryText: "Oteizarentzat, eskulturak ez du espazioa masaz betetzen: desokupatu egiten du. Bere Propósito Esperimentala 1958-59an amaitu zen konklusio esperimentalekin, besteak beste kutxa hutsak eta kutxa metafisikoak, ez baitira gauza bera. 1959an bere eskultura-sorkuntza esperimentala amaitutzat eman zuen eta teoriara, poesiara eta ekintza kulturalean pasatu zen.",
     biographyTitle: "Jorge Oteiza (1908–2003)",
     biographyText: "Orion jaioa, Oteiza XX. mendeko abangoardiako artista eta teoriko garrantzitsuenetarikoa izan zen. São Pauloko Biurtekoan Eskultura Sari Nagusia irabazi zuen (1957). Bere lanak burdinazko, harrizko eta tizas egindako eskultura ez ezik, olerkigintza, arkitektura, antropologia eta euskal kultura-politika ere jorratu zituen.",
     readMore: "Gehiago irakurri Wikipedian",
@@ -134,7 +135,7 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
                   {t.title}
                 </span>
                 <h2 id="about-panel-title" className="text-3xl md:text-4xl font-display tracking-tight text-charcoal leading-tight transition-colors duration-500">
-                  {t.subtitle}
+                  {toDisplayText(t.subtitle)}
                 </h2>
                 <div className="w-16 h-0.5 bg-rust mt-4 transition-colors duration-500" />
               </div>
@@ -143,7 +144,7 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
               <div className="flex flex-col gap-8 pr-2">
                 <div>
                   <h3 className="text-xs uppercase tracking-[0.2em] text-concrete font-bold mb-3 transition-colors duration-500">
-                    {t.projectTitle}
+                    {toDisplayText(t.projectTitle)}
                   </h3>
                   <p className="text-sm leading-relaxed text-charcoal/80 font-light text-justify transition-colors duration-500">
                     {t.projectText}
@@ -152,7 +153,7 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
 
                 <div>
                   <h3 className="text-xs uppercase tracking-[0.2em] text-concrete font-bold mb-3 transition-colors duration-500">
-                    {t.theoryTitle}
+                    {toDisplayText(t.theoryTitle)}
                   </h3>
                   <p className="text-sm leading-relaxed text-charcoal/80 font-light text-justify transition-colors duration-500">
                     {t.theoryText}
@@ -161,7 +162,7 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
 
                 <div>
                   <h3 className="text-xs uppercase tracking-[0.2em] text-concrete font-bold mb-3 transition-colors duration-500">
-                    {t.biographyTitle}
+                    {toDisplayText(t.biographyTitle)}
                   </h3>
                   <div className="flex flex-col gap-4">
                     <div className="relative h-[200px] bg-charcoal/5 border border-charcoal/10 overflow-hidden group/img transition-colors duration-500">
@@ -179,7 +180,13 @@ export default function AboutPanel({ isOpen, onClose, lang }: AboutPanelProps) {
                       {t.biographyText}
                     </p>
                     <a 
-                      href="https://es.wikipedia.org/wiki/Jorge_de_Oteiza" 
+                      href={
+                        lang === "en"
+                          ? "https://en.wikipedia.org/wiki/Jorge_Oteiza"
+                          : lang === "eu"
+                            ? "https://eu.wikipedia.org/wiki/Jorge_Oteiza"
+                            : "https://es.wikipedia.org/wiki/Jorge_de_Oteiza"
+                      } 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="text-[10px] uppercase tracking-[0.2em] text-rust hover:text-charcoal font-bold self-start transition-colors duration-300 border-b border-rust/30 hover:border-charcoal/30 pb-0.5"

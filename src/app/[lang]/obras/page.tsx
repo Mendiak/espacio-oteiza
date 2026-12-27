@@ -15,6 +15,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { artworks, getArtworkSlug, getArtworksByCategory } from "@/lib/artworks";
+import { toDisplayText } from "@/lib/text";
 import {
   breadcrumbJsonLd,
   buildAlternates,
@@ -68,7 +69,7 @@ export default async function WorksIndexPage({
   const pageUrl = paths[lang];
 
   return (
-    <main className="oteiza-grain h-screen overflow-y-auto bg-offwhite text-charcoal transition-colors duration-500">
+    <main className="oteiza-grain min-h-dvh bg-offwhite text-charcoal transition-colors duration-500">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: ui.breadcrumbHome, url: `/${lang}` },
@@ -79,12 +80,12 @@ export default async function WorksIndexPage({
 
       <SiteHeader lang={lang} alternatePaths={paths} active="obras" />
 
-      <div className="mx-auto max-w-6xl px-6 pb-4 pt-28 md:px-8">
+      <div className="mx-auto max-w-6xl px-5 pb-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 md:px-8 md:pt-28">
         <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-rust">
           {ui.worksEyebrow}
         </p>
         <h1 className="font-display text-4xl leading-[0.95] tracking-tight md:text-6xl">
-          {ui.worksTitle}
+          {toDisplayText(ui.worksTitle)}
         </h1>
         <p className="mt-5 max-w-2xl text-base font-light leading-relaxed text-charcoal/80">
           {ui.worksIntro}
@@ -101,7 +102,7 @@ export default async function WorksIndexPage({
                     id={`category-${category}`}
                     className="font-display text-2xl uppercase tracking-tight md:text-3xl"
                   >
-                    {ui[categoryPluralKey(category)]}
+                    {toDisplayText(ui[categoryPluralKey(category)])}
                   </h2>
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-concrete">
                     {items.length}
@@ -119,18 +120,18 @@ export default async function WorksIndexPage({
                           href={`/${lang}/obras/${slug}`}
                           className="group flex h-full gap-4 border border-charcoal/10 bg-offwhite p-3 transition-all duration-300 hover:border-rust/60 hover:bg-charcoal/[0.02]"
                         >
-                          <div className="relative h-24 w-24 shrink-0 overflow-hidden border border-charcoal/10 bg-charcoal/5">
+                          <div className="relative h-20 w-20 shrink-0 overflow-hidden border border-charcoal/10 bg-charcoal/5 sm:h-24 sm:w-24">
                             <Image
                               src={artwork.image}
                               alt={title}
                               fill
-                              sizes="96px"
+                              sizes="(max-width: 640px) 80px, 96px"
                               className="object-contain grayscale transition-all duration-500 group-hover:grayscale-0"
                             />
                           </div>
                           <div className="flex min-w-0 flex-1 flex-col justify-center">
                             <h3 className="text-sm font-medium uppercase leading-snug tracking-[0.04em] text-charcoal transition-colors group-hover:text-rust">
-                              {title}
+                              {toDisplayText(title)}
                             </h3>
                             <p className="mt-2 text-[10px] uppercase tracking-[0.15em] text-concrete">
                               {artwork.year} · {city}
